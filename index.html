@@ -4,109 +4,92 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Saptapatha — Sustainability Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
 :root{
-  --teal:#1A5C4A;--teal-mid:#2E7D5E;--teal-lt:#D6EDE5;--teal-xlt:#EEF7F3;
-  --bg:#F4F6F5;--surface:#fff;--border:#DDE3E0;
-  --text:#111;--sub:#6B7280;--muted:#9CA3AF;
-  --green:#059669;--amber:#D97706;--red:#DC2626;
-  --sw:240px;--hdr:56px;
-  --radius:10px;--shadow:0 1px 4px rgba(0,0,0,.08);
+  --teal:#1A5C4A;--teal2:#2E7D5E;--tl:#D6EDE5;--txl:#EEF7F3;
+  --bg:#F4F6F5;--sur:#fff;--bdr:#DDE3E0;
+  --txt:#111;--sub:#6B7280;--mut:#9CA3AF;
+  --grn:#059669;--amb:#D97706;--red:#DC2626;
+  --sw:238px;--rad:10px;--shd:0 1px 4px rgba(0,0,0,.08);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
-
-/* ── SIDEBAR ── */
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;background:var(--bg);color:var(--txt);display:flex;height:100vh;overflow:hidden}
 .sidebar{width:var(--sw);min-width:var(--sw);background:var(--teal);display:flex;flex-direction:column;height:100vh;overflow-y:auto}
-.sb-brand{padding:20px 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
-.sb-logo{font-size:22px;margin-bottom:4px}
-.sb-title{color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px}
-.sb-sub{color:rgba(255,255,255,.55);font-size:10.5px;margin-top:2px}
-.sb-month{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
-.sb-month label{display:block;color:rgba(255,255,255,.7);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.sb-brand{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-logo{font-size:22px}.sb-title{color:#fff;font-size:15px;font-weight:700}
+.sb-sub{color:rgba(255,255,255,.5);font-size:10px;margin-top:2px}
+.sb-month{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-month label{display:block;color:rgba(255,255,255,.65);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
 .sb-month select{width:100%;padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#fff;font-size:13px;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(255,255,255,.7)'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
-.sb-month select option{background:#1A5C4A;color:#fff}
-.sb-nav{flex:1;padding:10px 10px}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;color:rgba(255,255,255,.75);cursor:pointer;margin-bottom:2px;font-size:13px;transition:all .15s}
-.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
-.nav-item.active{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
-.nav-item .icon{font-size:15px;width:20px;text-align:center}
-.sb-actions{padding:14px 12px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:7px}
-.btn-sb{padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:12px;cursor:pointer;text-align:center;transition:.15s}
-.btn-sb:hover{background:rgba(255,255,255,.2)}
+.sb-month select option{background:#1A5C4A}
+.sb-nav{flex:1;padding:8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;color:rgba(255,255,255,.75);cursor:pointer;margin-bottom:2px;font-size:13px;transition:.15s}
+.nav-item:hover,.nav-item.active{background:rgba(255,255,255,.15);color:#fff}
+.nav-item.active{font-weight:600}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.sb-act{padding:12px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px}
+.btn-sb{padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:12px;cursor:pointer;text-align:center;transition:.15s}
+.btn-sb:hover{background:rgba(255,255,255,.18)}
 .btn-sb.primary{background:#fff;color:var(--teal);border-color:#fff;font-weight:600}
-
-/* ── MAIN ── */
 .main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.topbar{height:var(--hdr);min-height:var(--hdr);background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px}
-.topbar-title{font-size:16px;font-weight:700;color:var(--teal)}
-.topbar-month{font-size:13px;color:var(--sub);margin-left:auto}
-.topbar-fy{font-size:11px;color:var(--muted);background:var(--teal-xlt);padding:3px 10px;border-radius:20px;border:1px solid var(--teal-lt)}
-.save-toast{position:fixed;bottom:20px;right:24px;background:var(--green);color:#fff;padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;display:none;z-index:999}
-
-/* ── CONTENT ── */
-.content{flex:1;overflow-y:auto;padding:22px 24px 40px}
-.section{display:none}
-.section.active{display:block}
-
-/* ── CARDS ── */
-.cards-row{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-bottom:20px}
-.kpi-card{background:#fff;border-radius:var(--radius);padding:14px 12px;border:1px solid var(--border);box-shadow:var(--shadow);text-align:center}
-.kpi-card .c-icon{font-size:18px;margin-bottom:4px}
-.kpi-card .c-name{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
-.kpi-card .c-val{font-size:20px;font-weight:700;color:var(--teal);line-height:1;margin-bottom:4px}
-.kpi-card .c-unit{font-size:10px;color:var(--muted);margin-bottom:6px}
-.kpi-card .c-status{display:inline-block;padding:2px 10px;border-radius:12px;font-size:10px;font-weight:600}
-.status-green{background:#D1FAE5;color:var(--green)}
-.status-amber{background:#FEF3C7;color:var(--amber)}
-.status-red{background:#FEE2E2;color:var(--red)}
-.status-grey{background:#F3F4F6;color:var(--sub)}
-
-/* ── SECTION HEADER ── */
-.sec-hdr{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.sec-hdr h2{font-size:17px;font-weight:700;color:var(--teal)}
-.sec-hdr p{font-size:12px;color:var(--sub);margin-top:2px}
-.sec-badge{background:var(--teal-xlt);color:var(--teal);border:1px solid var(--teal-lt);border-radius:6px;padding:3px 10px;font-size:11px;font-weight:600;margin-left:auto}
-
-/* ── TABLES ── */
-.card-box{background:#fff;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
-.card-box-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--teal-xlt)}
-.card-box-hdr h3{font-size:13px;font-weight:700;color:var(--teal)}
-.card-box-body{padding:0}
-table.data-tbl{width:100%;border-collapse:collapse}
-table.data-tbl th{background:var(--teal);color:#fff;font-size:11px;font-weight:600;padding:8px 10px;text-align:left;white-space:nowrap}
-table.data-tbl td{padding:6px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
-table.data-tbl tr:last-child td{border-bottom:none}
-table.data-tbl tr:nth-child(even) td{background:#FAFBFA}
-table.data-tbl tr.total-row td{font-weight:700;background:var(--teal-xlt);color:var(--teal)}
-input.cell-input{width:100%;border:none;background:transparent;font-size:12px;padding:2px 4px;outline:none;color:var(--text);font-family:inherit}
-input.cell-input:focus{background:var(--teal-xlt);border-radius:4px}
-select.cell-select{border:none;background:transparent;font-size:12px;padding:2px 4px;cursor:pointer;color:var(--text);font-family:inherit;width:100%}
-select.cell-select:focus{outline:none;background:var(--teal-xlt);border-radius:4px}
-.tag-done{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-.tag-pending{background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-.tag-overdue{background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-.tag-na{background:#F3F4F6;color:#6B7280;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-
-/* ── CHART ── */
-.chart-wrap{padding:16px;height:240px;position:relative}
-.chart-wrap-sm{height:180px}
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
-
-/* ── EXEC TABLE ── */
-.exec-table{width:100%;border-collapse:collapse}
-.exec-table th{background:var(--teal);color:#fff;padding:9px 12px;font-size:11px;font-weight:600;text-align:left}
-.exec-table td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:12px}
-.exec-table tr:last-child td{border-bottom:none}
-.exec-table tr:hover td{background:var(--teal-xlt)}
-
-@media print{.sidebar,.sb-actions,.topbar{display:none}.main{display:block}.content{padding:0}.section{display:block}}
+.topbar{height:54px;min-height:54px;background:#fff;border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 22px;gap:12px}
+.topbar-title{font-size:15px;font-weight:700;color:var(--teal)}
+.topbar-month{font-size:12px;color:var(--sub);margin-left:auto}
+.fy-badge{font-size:11px;color:var(--mut);background:var(--txl);padding:3px 10px;border-radius:20px;border:1px solid var(--tl)}
+.content{flex:1;overflow-y:auto;padding:20px 22px 40px}
+.section{display:none}.section.active{display:block}
+/* cards */
+.cards-row{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:18px}
+.kpi-card{background:#fff;border-radius:var(--rad);padding:12px 10px;border:1px solid var(--bdr);text-align:center}
+.kpi-card .ci{font-size:18px;margin-bottom:3px}
+.kpi-card .cn{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.kpi-card .cv{font-size:19px;font-weight:700;color:var(--teal);line-height:1;margin-bottom:3px}
+.kpi-card .cu{font-size:10px;color:var(--mut);margin-bottom:5px}
+.kpi-card .cs{display:inline-block;padding:2px 9px;border-radius:12px;font-size:10px;font-weight:600}
+.sg{background:#D1FAE5;color:var(--grn)}.sa{background:#FEF3C7;color:var(--amb)}.sr{background:#FEE2E2;color:var(--red)}.sn{background:#F3F4F6;color:var(--sub)}
+/* section header */
+.sec-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+.sec-hdr h2{font-size:16px;font-weight:700;color:var(--teal)}
+.sec-hdr p{font-size:11px;color:var(--sub);margin-top:2px}
+.sec-badge{background:var(--txl);color:var(--teal);border:1px solid var(--tl);border-radius:6px;padding:3px 10px;font-size:11px;font-weight:600;margin-left:auto;white-space:nowrap}
+/* import bar */
+.import-bar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:10px 14px;margin-bottom:14px;box-shadow:var(--shd)}
+.import-bar .ib-label{font-size:12px;color:var(--sub);flex:1}
+.import-bar .ib-label b{color:var(--txt);font-weight:600}
+.import-btn-lbl{display:inline-block;padding:6px 14px;background:var(--teal);color:#fff;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
+.import-btn-lbl:hover{background:var(--teal2)}
+.import-st{font-size:11px;font-weight:600;min-width:120px;text-align:right}
+.import-st.ok{color:var(--grn)}.import-st.err{color:var(--red)}
+/* card box */
+.cb{background:#fff;border-radius:var(--rad);border:1px solid var(--bdr);margin-bottom:16px;overflow:hidden}
+.cb-hdr{padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px;background:var(--txl)}
+.cb-hdr h3{font-size:12px;font-weight:700;color:var(--teal)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+/* table */
+table.dt{width:100%;border-collapse:collapse}
+table.dt th{background:var(--teal);color:#fff;font-size:11px;font-weight:600;padding:7px 9px;text-align:left;white-space:nowrap}
+table.dt td{padding:5px 9px;border-bottom:1px solid var(--bdr);font-size:12px;vertical-align:middle}
+table.dt tr:last-child td{border-bottom:none}
+table.dt tr:nth-child(even) td{background:#FAFBFA}
+table.dt tr.tr-tot td{font-weight:700;background:var(--txl);color:var(--teal)}
+table.dt tr.tr-hl td{background:#EEF7F3}
+input.ci{width:100%;border:none;background:transparent;font-size:12px;padding:2px 4px;outline:none;color:var(--txt);font-family:inherit}
+input.ci:focus{background:var(--txl);border-radius:3px}
+select.cs{border:none;background:transparent;font-size:12px;padding:2px 4px;cursor:pointer;color:var(--txt);font-family:inherit;width:100%}
+select.cs:focus{outline:none;background:var(--txl);border-radius:3px}
+.td{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.tp{background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.to{background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.tn{background:#F3F4F6;color:var(--sub);padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.chart-w{padding:14px;height:220px;position:relative}
+.chart-ws{height:175px}
+.toast{position:fixed;bottom:18px;right:20px;padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;display:none;z-index:999;color:#fff}
+.toast.green{background:var(--grn)}.toast.blue{background:#3B82F6}
 </style>
 </head>
 <body>
-
-<!-- SIDEBAR -->
 <div class="sidebar">
   <div class="sb-brand">
     <div class="sb-logo">🌿</div>
@@ -123,319 +106,196 @@ select.cell-select:focus{outline:none;background:var(--teal-xlt);border-radius:4
     </select>
   </div>
   <div class="sb-nav">
-    <div class="nav-item active" data-sec="exec"><span class="icon">📊</span>Executive</div>
-    <div class="nav-item" data-sec="energy"><span class="icon">⚡</span>Energy</div>
-    <div class="nav-item" data-sec="water"><span class="icon">💧</span>Water</div>
-    <div class="nav-item" data-sec="food"><span class="icon">🌱</span>Food</div>
-    <div class="nav-item" data-sec="earth"><span class="icon">🌍</span>Earth</div>
-    <div class="nav-item" data-sec="air"><span class="icon">💨</span>Air</div>
-    <div class="nav-item" data-sec="people"><span class="icon">👥</span>People</div>
-    <div class="nav-item" data-sec="shelter"><span class="icon">🏠</span>Shelter</div>
+    <div class="nav-item active" data-sec="exec"><span class="nav-icon">📊</span>Executive</div>
+    <div class="nav-item" data-sec="energy"><span class="nav-icon">⚡</span>Energy</div>
+    <div class="nav-item" data-sec="water"><span class="nav-icon">💧</span>Water</div>
+    <div class="nav-item" data-sec="food"><span class="nav-icon">🌱</span>Food</div>
+    <div class="nav-item" data-sec="earth"><span class="nav-icon">🌍</span>Earth</div>
+    <div class="nav-item" data-sec="air"><span class="nav-icon">💨</span>Air</div>
+    <div class="nav-item" data-sec="people"><span class="nav-icon">👥</span>People</div>
+    <div class="nav-item" data-sec="shelter"><span class="nav-icon">🏠</span>Shelter</div>
   </div>
-  <div class="sb-actions">
+  <div class="sb-act">
     <div class="btn-sb primary" onclick="saveNow()">💾 Save All Data</div>
     <div class="btn-sb" onclick="exportJSON()">⬇ Export JSON</div>
-    <div class="btn-sb" onclick="window.print()">🖨 Print View</div>
+    <div class="btn-sb" onclick="window.print()">🖨 Print</div>
   </div>
 </div>
 
-<!-- MAIN -->
 <div class="main">
   <div class="topbar">
     <span class="topbar-title">🌿 Saptapatha Sustainability Dashboard</span>
-    <span class="topbar-month" id="topbarMonth">Month: Apr</span>
-    <span class="topbar-fy">FY 2025–26</span>
+    <span class="topbar-month" id="topMonthLbl">Month: Apr</span>
+    <span class="fy-badge">FY 2025–26</span>
   </div>
   <div class="content">
 
-    <!-- ═══ EXECUTIVE ═══ -->
+    <!-- EXECUTIVE -->
     <div class="section active" id="sec-exec">
-      <div class="sec-hdr">
-        <div><h2>📊 Executive Summary</h2><p>Seven Pillars — Monthly Performance Snapshot</p></div>
-        <span class="sec-badge" id="execBadge">Apr 2025</span>
-      </div>
+      <div class="sec-hdr"><div><h2>📊 Executive Summary</h2><p>Seven Pillars · Monthly Performance Snapshot</p></div><span class="sec-badge" id="execBadge">Apr 2025</span></div>
       <div class="cards-row" id="execCards"></div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>📈 Month-on-Month Trend</h3></div>
-          <div class="chart-wrap"><canvas id="chartMoM"></canvas></div>
-        </div>
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>📋 KPI Status Summary</h3></div>
-          <div class="card-box-body" style="padding:12px">
-            <table class="exec-table" id="execStatusTbl">
-              <thead><tr><th>Pillar</th><th>Primary KPI</th><th>Value</th><th>Status</th></tr></thead>
-              <tbody id="execStatusBody"></tbody>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>📈 Month-on-Month Trend</h3></div><div class="chart-w"><canvas id="cMoM"></canvas></div></div>
+        <div class="cb"><div class="cb-hdr"><h3>📋 KPI Status — <span id="execMonthLbl">Apr</span></h3></div>
+          <div style="padding:10px"><table class="dt"><thead><tr><th>Pillar</th><th>Primary KPI</th><th>Value</th><th>Status</th></tr></thead><tbody id="execTbody"></tbody></table></div>
         </div>
       </div>
     </div>
 
-    <!-- ═══ ENERGY ═══ -->
+    <!-- ENERGY -->
     <div class="section" id="sec-energy">
-      <div class="sec-hdr">
-        <div><h2>⚡ Energy — Production & Consumption</h2><p>Solar vs DG performance · Sheet: 1a-Installed vs Production</p></div>
-        <span class="sec-badge" id="energyBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>⚡ Energy — Production & Consumption</h2><p>Sheet: 1a-Installed vs Production</p></div><span class="sec-badge" id="eBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Energy_Report_FY.xlsx</b> — auto-fills all 12 months</span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('energy',this)"></label>
+        <span class="import-st" id="energyImportSt">Not imported</span>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>B. Monthly Production Report</h3></div>
-        <div class="card-box-body">
-          <table class="data-tbl">
-            <thead><tr><th>Month</th><th>Planned (kWh)</th><th>Actual Solar (kWh)</th><th>Actual DG (kWh)</th><th>Total (kWh)</th><th>Achievement %</th><th>Peak Day (kWh)</th><th>Peak Date</th><th>Avg Daily (kWh)</th></tr></thead>
-            <tbody id="energyFYBody"></tbody>
-          </table>
-        </div>
+      <div class="cb"><div class="cb-hdr"><h3>Monthly Production — All 12 Months (kWh)</h3></div>
+        <div><table class="dt"><thead><tr><th>Month</th><th>Planned (kWh)</th><th>Solar Actual (kWh)</th><th>DG Actual (kWh)</th><th>Total (kWh)</th><th>Achieve %</th><th>Peak Day (kWh)</th><th>Avg Daily (kWh)</th></tr></thead><tbody id="energyBody"></tbody></table></div>
       </div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>C. Performance Parameters</h3></div>
-          <div class="card-box-body">
-            <table class="data-tbl">
-              <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead>
-              <tbody id="energyPerfBody"></tbody>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>Performance Parameters — <span id="ePerfMonthLbl">Apr</span></h3></div>
+          <div><table class="dt"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead><tbody id="energyPerfBody"></tbody></table></div>
         </div>
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>Solar vs DG Trend</h3></div>
-          <div class="chart-wrap chart-wrap-sm"><canvas id="chartEnergy"></canvas></div>
-        </div>
+        <div class="cb"><div class="cb-hdr"><h3>Solar vs DG Trend</h3></div><div class="chart-w chart-ws"><canvas id="cEnergy"></canvas></div></div>
       </div>
     </div>
 
-    <!-- ═══ WATER ═══ -->
+    <!-- WATER -->
     <div class="section" id="sec-water">
-      <div class="sec-hdr">
-        <div><h2>💧 Water — Source Stability</h2><p>Four-source monthly tracking · Sheet: 2a-Source Stability</p></div>
-        <span class="sec-badge" id="waterBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>💧 Water — Source Stability</h2><p>Sheet: 2a-Source Stability</p></div><span class="sec-badge" id="wBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Water_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('water',this)"></label>
+        <span class="import-st" id="waterImportSt">Not imported</span>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>A. Source-wise Performance (KL)</h3></div>
-        <div class="card-box-body">
-          <table class="data-tbl">
-            <thead><tr><th>Month</th><th>Dug Well 1 (KL)</th><th>Dug Well 2 (KL)</th><th>Borewell (KL)</th><th>Mission Bhagiratha (KL)</th><th>Total (KL)</th><th>Status</th></tr></thead>
-            <tbody id="waterFYBody"></tbody>
-          </table>
-        </div>
+      <div class="cb"><div class="cb-hdr"><h3>Source-wise Performance — All 12 Months (KL)</h3></div>
+        <div><table class="dt"><thead><tr><th>Month</th><th>Dug Well 1 (KL)</th><th>Dug Well 2 (KL)</th><th>Borewell (KL)</th><th>Mission Bhagiratha (KL)</th><th>Total (KL)</th></tr></thead><tbody id="waterBody"></tbody></table></div>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>Water Source Trend</h3></div>
-        <div class="chart-wrap"><canvas id="chartWater"></canvas></div>
-      </div>
+      <div class="cb"><div class="cb-hdr"><h3>Water Source Trend</h3></div><div class="chart-w"><canvas id="cWater"></canvas></div></div>
     </div>
 
-    <!-- ═══ FOOD ═══ -->
+    <!-- FOOD -->
     <div class="section" id="sec-food">
-      <div class="sec-hdr">
-        <div><h2>🌱 Food — Crop Production</h2><p>18 crops · Planned vs Actual · Sheet: 3a-Crop Production</p></div>
-        <span class="sec-badge" id="foodBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>🌱 Food — Crop Production</h2><p>Sheet: 3a-Crop Production · 18 crops</p></div><span class="sec-badge" id="fBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Food_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('food',this)"></label>
+        <span class="import-st" id="foodImportSt">Not imported</span>
       </div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>A. Crop-wise Production — <span id="foodMonthLbl">Apr</span></h3></div>
-          <div class="card-box-body">
-            <table class="data-tbl">
-              <thead><tr><th>Crop</th><th>Category</th><th>Season</th><th>Planned (kg)</th><th>Actual (kg)</th><th>Variance</th></tr></thead>
-              <tbody id="foodCropBody"></tbody>
-              <tfoot><tr class="total-row"><td colspan="3"><b>TOTAL</b></td><td id="foodTotalPlanned">—</td><td id="foodTotalActual">—</td><td id="foodTotalVar">—</td></tr></tfoot>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>Crop Production — <span id="foodMonthLbl">Apr</span></h3></div>
+          <div><table class="dt"><thead><tr><th>Crop</th><th>Category</th><th>Season</th><th>Actual (kg)</th></tr></thead>
+          <tbody id="foodCropBody"></tbody>
+          <tfoot><tr class="tr-tot"><td colspan="3"><b>TOTAL</b></td><td id="foodTot">—</td></tr></tfoot></table></div>
         </div>
         <div>
-          <div class="card-box">
-            <div class="card-box-hdr"><h3>B. Monthly Summary (All Months)</h3></div>
-            <div class="card-box-body">
-              <table class="data-tbl">
-                <thead><tr><th>Month</th><th>Planned (kg)</th><th>Actual (kg)</th><th>Achieve %</th><th>Families</th><th>RAG</th></tr></thead>
-                <tbody id="foodSummaryBody"></tbody>
-              </table>
-            </div>
+          <div class="cb"><div class="cb-hdr"><h3>Monthly Summary — All 12 Months</h3></div>
+            <div><table class="dt"><thead><tr><th>Month</th><th>Planned (kg)</th><th>Actual (kg)</th><th>Achieve %</th><th>Families</th><th>RAG</th></tr></thead><tbody id="foodSumBody"></tbody></table></div>
           </div>
-          <div class="card-box" style="margin-top:14px">
-            <div class="card-box-hdr"><h3>Crop Yield Trend</h3></div>
-            <div class="chart-wrap chart-wrap-sm"><canvas id="chartFood"></canvas></div>
-          </div>
+          <div class="cb" style="margin-top:12px"><div class="cb-hdr"><h3>Crop Yield Trend</h3></div><div class="chart-w chart-ws"><canvas id="cFood"></canvas></div></div>
         </div>
       </div>
     </div>
 
-    <!-- ═══ EARTH ═══ -->
+    <!-- EARTH -->
     <div class="section" id="sec-earth">
-      <div class="sec-hdr">
-        <div><h2>🌍 Earth — Waste Disposal</h2><p>Diversion rate & zero-waste score · Sheet: 4b-Waste Disposal</p></div>
-        <span class="sec-badge" id="earthBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>🌍 Earth — Waste Disposal</h2><p>Sheet: 4b-Waste Disposal</p></div><span class="sec-badge" id="earthBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Earth_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('earth',this)"></label>
+        <span class="import-st" id="earthImportSt">Not imported</span>
       </div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>A. Disposal Methods (kg) — All Months</h3></div>
-          <div class="card-box-body">
-            <table class="data-tbl" id="earthDispTbl">
-              <thead><tr><th>Method</th></tr></thead>
-              <tbody id="earthDispBody"></tbody>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>A. Disposal Methods (kg)</h3></div>
+          <div style="overflow-x:auto"><table class="dt" id="earthDispTbl"><thead><tr id="earthDispHdr"></tr></thead><tbody id="earthDispBody"></tbody></table></div>
         </div>
         <div>
-          <div class="card-box">
-            <div class="card-box-hdr"><h3>C. Zero-Waste Score — All Months</h3></div>
-            <div class="card-box-body">
-              <table class="data-tbl" id="earthZeroTbl">
-                <thead><tr><th>Metric</th></tr></thead>
-                <tbody id="earthZeroBody"></tbody>
-              </table>
-            </div>
+          <div class="cb"><div class="cb-hdr"><h3>C. Zero-Waste Score</h3></div>
+            <div style="overflow-x:auto"><table class="dt" id="earthZeroTbl"><thead><tr id="earthZeroHdr"></tr></thead><tbody id="earthZeroBody"></tbody></table></div>
           </div>
-          <div class="card-box" style="margin-top:14px">
-            <div class="card-box-hdr"><h3>Diversion Rate Trend</h3></div>
-            <div class="chart-wrap chart-wrap-sm"><canvas id="chartEarth"></canvas></div>
-          </div>
+          <div class="cb" style="margin-top:12px"><div class="cb-hdr"><h3>Diversion Rate Trend</h3></div><div class="chart-w chart-ws"><canvas id="cEarth"></canvas></div></div>
         </div>
       </div>
     </div>
 
-    <!-- ═══ AIR ═══ -->
+    <!-- AIR -->
     <div class="section" id="sec-air">
-      <div class="sec-hdr">
-        <div><h2>💨 Air — Outdoor Air Quality</h2><p>PM2.5 weekly readings by location · Sheet: 5a-Outdoor Air Quality</p></div>
-        <span class="sec-badge" id="airBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>💨 Air — Outdoor Air Quality</h2><p>Sheet: 5a-Outdoor Air Quality · PM2.5 (NAAQS limit: 60 µg/m³)</p></div><span class="sec-badge" id="airBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Air_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('air',this)"></label>
+        <span class="import-st" id="airImportSt">Not imported</span>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>PM2.5 Readings — <span id="airMonthLbl">Apr</span> (µg/m³ · NAAQS Limit: 60)</h3></div>
-        <div class="card-box-body">
-          <table class="data-tbl">
-            <thead><tr><th>Location</th><th>Week 1</th><th>Week 2</th><th>Week 3</th><th>Week 4</th><th>Monthly Avg</th><th>Status</th></tr></thead>
-            <tbody id="airPMBody"></tbody>
-          </table>
-        </div>
+      <div class="cb"><div class="cb-hdr"><h3>PM2.5 Readings — <span id="airMonthLbl">Apr</span> (µg/m³)</h3></div>
+        <div><table class="dt"><thead><tr><th>Location</th><th>Week 1</th><th>Week 2</th><th>Week 3</th><th>Week 4</th><th>Monthly Avg</th><th>Status</th></tr></thead><tbody id="airPMBody"></tbody></table></div>
       </div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>Community Average — All Months</h3></div>
-          <div class="card-box-body">
-            <table class="data-tbl">
-              <thead><tr><th>Month</th><th>Comm. Avg PM2.5</th><th>Status</th></tr></thead>
-              <tbody id="airSummaryBody"></tbody>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>Community Average — All Months</h3></div>
+          <div><table class="dt"><thead><tr><th>Month</th><th>Community Avg PM2.5</th><th>Status</th></tr></thead><tbody id="airSumBody"></tbody></table></div>
         </div>
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>PM2.5 Trend</h3></div>
-          <div class="chart-wrap chart-wrap-sm"><canvas id="chartAir"></canvas></div>
-        </div>
+        <div class="cb"><div class="cb-hdr"><h3>PM2.5 Trend vs NAAQS</h3></div><div class="chart-w chart-ws"><canvas id="cAir"></canvas></div></div>
       </div>
     </div>
 
-    <!-- ═══ PEOPLE ═══ -->
+    <!-- PEOPLE -->
     <div class="section" id="sec-people">
-      <div class="sec-hdr">
-        <div><h2>👥 People — Footfall & Occupancy</h2><p>Cluster-wise monthly footfall · Sheet: 6a-Footfall Summary</p></div>
-        <span class="sec-badge" id="peopleBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>👥 People — Footfall & Occupancy</h2><p>Sheet: 6a-Footfall Summary · 6 clusters · 113 villas</p></div><span class="sec-badge" id="pplBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_People_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('people',this)"></label>
+        <span class="import-st" id="peopleImportSt">Not imported</span>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>Cluster-wise Footfall (All Months)</h3></div>
-        <div class="card-box-body">
-          <table class="data-tbl">
-            <thead><tr><th>Cluster</th><th>Villas</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Jan</th><th>Feb</th><th>Mar</th></tr></thead>
-            <tbody id="peopleFYBody"></tbody>
-          </table>
-        </div>
+      <div class="cb"><div class="cb-hdr"><h3>Cluster-wise Footfall — All 12 Months</h3></div>
+        <div style="overflow-x:auto"><table class="dt"><thead><tr><th>Cluster</th><th>Villas</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Jan</th><th>Feb</th><th>Mar</th></tr></thead><tbody id="peopleBody"></tbody></table></div>
       </div>
       <div class="two-col">
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>Additional Metrics — <span id="peopleMonthLbl">Apr</span></h3></div>
-          <div class="card-box-body" style="padding:14px">
-            <table class="data-tbl">
-              <thead><tr><th>Metric</th><th>Value</th></tr></thead>
-              <tbody id="peopleMetricsBody"></tbody>
-            </table>
-          </div>
+        <div class="cb"><div class="cb-hdr"><h3>Additional Metrics — <span id="pplMonthLbl">Apr</span></h3></div>
+          <div style="padding:12px"><table class="dt"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody id="pplMetBody"></tbody></table></div>
         </div>
-        <div class="card-box">
-          <div class="card-box-hdr"><h3>Footfall Trend</h3></div>
-          <div class="chart-wrap chart-wrap-sm"><canvas id="chartPeople"></canvas></div>
-        </div>
+        <div class="cb"><div class="cb-hdr"><h3>Footfall Trend</h3></div><div class="chart-w chart-ws"><canvas id="cPeople"></canvas></div></div>
       </div>
     </div>
 
-    <!-- ═══ SHELTER ═══ -->
+    <!-- SHELTER -->
     <div class="section" id="sec-shelter">
-      <div class="sec-hdr">
-        <div><h2>🏠 Shelter — PPM Maintenance Tracker</h2><p>27 planned preventive maintenance tasks · Sheet: 7b-PPM Report</p></div>
-        <span class="sec-badge" id="shelterBadge">Apr</span>
+      <div class="sec-hdr"><div><h2>🏠 Shelter — PPM Maintenance Tracker</h2><p>Sheet: 7b-PPM Report · 27 tasks per month</p></div><span class="sec-badge" id="shBadge">Apr</span></div>
+      <div class="import-bar">
+        <span>📂</span>
+        <span class="ib-label">Import from <b>Saptapatha_Shelter_Report_FY.xlsx</b></span>
+        <label class="import-btn-lbl">📥 Import Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="doImport('shelter',this)"></label>
+        <span class="import-st" id="shelterImportSt">Not imported</span>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-        <div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 18px;display:flex;gap:24px">
-          <span style="font-size:12px;color:var(--sub)">Total Tasks: <b style="color:var(--text)" id="ppmTotal">27</b></span>
-          <span style="font-size:12px;color:var(--sub)">Done: <b style="color:var(--green)" id="ppmDone">0</b></span>
-          <span style="font-size:12px;color:var(--sub)">Pending: <b style="color:var(--amber)" id="ppmPending">0</b></span>
-          <span style="font-size:12px;color:var(--sub)">Overdue: <b style="color:var(--red)" id="ppmOverdue">0</b></span>
-        </div>
-        <div style="font-size:12px;color:var(--sub)">Month: <span id="shelterMonthLbl" style="font-weight:600;color:var(--teal)">Apr</span></div>
+      <div style="display:flex;gap:20px;margin-bottom:12px;background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:10px 16px">
+        <span style="font-size:12px;color:var(--sub)">Total: <b id="ppmTot" style="color:var(--txt)">27</b></span>
+        <span style="font-size:12px;color:var(--sub)">Done: <b id="ppmDone" style="color:var(--grn)">0</b></span>
+        <span style="font-size:12px;color:var(--sub)">Pending: <b id="ppmPend" style="color:var(--amb)">0</b></span>
+        <span style="font-size:12px;color:var(--sub)">Overdue: <b id="ppmOver" style="color:var(--red)">0</b></span>
+        <span style="font-size:12px;color:var(--sub);margin-left:auto">Month: <b id="shMonLbl" style="color:var(--teal)">Apr</b></span>
       </div>
-      <div class="card-box">
-        <div class="card-box-hdr"><h3>A. Community Amenities PPM — <span id="shelterMonthLbl2">Apr</span></h3></div>
-        <div class="card-box-body">
-          <table class="data-tbl">
-            <thead><tr><th>#</th><th>Location</th><th>Category</th><th>Activity</th><th>Freq.</th><th>Scheduled</th><th>Actual Date</th><th>Status</th><th>Done By</th><th>Remarks</th></tr></thead>
-            <tbody id="shelterPPMBody"></tbody>
-          </table>
-        </div>
+      <div class="cb"><div class="cb-hdr"><h3>PPM Tasks — <span id="shMonLbl2">Apr</span></h3></div>
+        <div style="overflow-x:auto"><table class="dt"><thead><tr><th>#</th><th>Location</th><th>Category</th><th>Activity</th><th>Freq</th><th>Scheduled</th><th>Actual Date</th><th>Status</th><th>Done By</th><th>Remarks</th></tr></thead><tbody id="shelterBody"></tbody></table></div>
       </div>
     </div>
 
-  </div><!-- /content -->
-</div><!-- /main -->
-
-<div class="save-toast" id="toast">✓ Saved!</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 // ── DATA ──────────────────────────────────────────────────────────
 const MONTHS = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
-let D = {};
-let curMonth = 'Apr';
-let momChart, energyChart, waterChart, foodChart, earthChart, airChart, peopleChart;
+const ML = {April:'Apr',May:'May',June:'Jun',July:'Jul',August:'Aug',September:'Sep',October:'Oct',November:'Nov',December:'Dec',January:'Jan',February:'Feb',March:'Mar'};
+// Month index in col array: Apr=col2(idx2), May=col3(idx3) ... Mar=col13(idx13)
+// (col A=idx0 blank, col B=idx1 label, cols C-N=idx2-13 = months)
+const MI = {Apr:2,May:3,Jun:4,Jul:5,Aug:6,Sep:7,Oct:8,Nov:9,Dec:10,Jan:11,Feb:12,Mar:13};
 
-function loadData(){
-  try{ D = JSON.parse(localStorage.getItem('sapta_v2') || '{}'); }catch(e){ D={}; }
-}
-function saveData(){
-  localStorage.setItem('sapta_v2', JSON.stringify(D));
-}
-function saveNow(){
-  saveData();
-  const t = document.getElementById('toast');
-  t.style.display='block'; setTimeout(()=>t.style.display='none',1800);
-}
-function g(m,p,k){ return D?.[m]?.[p]?.[k] ?? ''; }
-function s(m,p,k,v){ if(!D[m])D[m]={}; if(!D[m][p])D[m][p]={}; D[m][p][k]=v; saveData(); }
-function inp(m,p,k,cls=''){
-  const v = g(m,p,k);
-  return `<input class="cell-input ${cls}" value="${v}" onchange="s('${m}','${p}','${k}',this.value);refresh()">`;
-}
-function sel(m,p,k,opts){
-  const v = g(m,p,k)||opts[0];
-  return `<select class="cell-select" onchange="s('${m}','${p}','${k}',this.value);refresh()">${opts.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`;
-}
-function num(v){ const n=parseFloat(v); return isNaN(n)?0:n; }
-function fmt(v,d=0){ const n=parseFloat(v); return isNaN(n)?'—':n.toLocaleString('en-IN',{maximumFractionDigits:d}); }
-function pct(a,b){ return (num(b)===0)?'—':(num(a)/num(b)*100).toFixed(1)+'%'; }
-function ragBadge(v,t,inv=false){
-  if(!v||isNaN(parseFloat(v)))return '<span class="tag-na">—</span>';
-  const r=num(v)/num(t);
-  let ok = inv ? r<=0.9 : r>=0.9;
-  let warn = inv ? r<=1.1 : r>=0.7;
-  if(ok) return '<span class="tag-done">🟢 On Track</span>';
-  if(warn) return '<span class="tag-pending">🟡 Watchlist</span>';
-  return '<span class="tag-overdue">🔴 Critical</span>';
-}
-function exportJSON(){
-  const b = new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
-  const a = document.createElement('a'); a.href=URL.createObjectURL(b);
-  a.download='saptapatha_data.json'; a.click();
-}
-
-// ── CONSTANTS ─────────────────────────────────────────────────────
 const CROPS = [
   ['Tomato','Vegetable','Rabi'],['Brinjal','Vegetable','Kharif'],
   ['Okra / Bhindi','Vegetable','Kharif'],['Spinach / Palak','Leafy Green','All Season'],
@@ -447,8 +307,13 @@ const CROPS = [
   ['Papaya','Fruit','All Season'],['Mango','Fruit','Summer'],
   ['Guava','Fruit','All Season'],['Lemon / Lime','Fruit','All Season']
 ];
+// Food crop col index: S.No=0, Name=1, Cat=2, Season=3, Area=4, Baseline=5, Apr=6..Mar=17
+const FOOD_MI = {Apr:6,May:7,Jun:8,Jul:9,Aug:10,Sep:11,Oct:12,Nov:13,Dec:14,Jan:15,Feb:16,Mar:17};
+
 const AIR_LOCS = ['Main Gate / Entry','Central Common Area','Clubhouse / SDP','Near STP','Near DG Set Area','Food Forest Zone','Swimming Pool Area','Construction Zone'];
 const CLUSTERS = [['Raavi Palle',20],['Maredu Palle',20],['Moduga Palle',20],['Velaga Palle',20],['Champaka Palle',13],['Gandham Palle',20]];
+// People col: Cluster=idx0, Villas=idx1, Apr=idx2...Mar=idx13
+const PPL_MI = {Apr:2,May:3,Jun:4,Jul:5,Aug:6,Sep:7,Oct:8,Nov:9,Dec:10,Jan:11,Feb:12,Mar:13};
 const PPM_TASKS = [
   [1,'Clubhouse','MEP','Electrical Panel Inspection','Monthly'],
   [2,'Clubhouse','MEP','HVAC / AC Servicing','Monthly'],
@@ -481,7 +346,254 @@ const PPM_TASKS = [
 const EARTH_DISP = ['On-site Composting','Vermicomposting','Biogas Digester','Dry Waste Recycling','E-Waste (Authorized)','Construction Waste','Landfill (Authorized)','Biomedical Waste','Hazardous Waste','Incineration'];
 const EARTH_ZERO = ['Total Waste Generated (kg)','Total Diverted from Landfill (kg)','Diversion Rate (%)','Residue to Landfill (kg)','Landfill Rate (%)','Per Capita Waste (kg/person)'];
 const ENERGY_PERF = ['Performance Ratio (%)','Specific Yield (kWh/kWp)','Plant Load Factor (%)','DG as % of Total (%)'];
-const PEOPLE_METRICS = ['Total Occupied Villas','Planned Footfall','Actual Footfall','Events This Month'];
+const PPL_METRICS = ['Total Occupied Villas','Planned Footfall','Actual Footfall','Events This Month'];
+
+let D = {};
+let curMonth = 'Apr';
+let charts = {};
+
+function loadData(){ try{ D = JSON.parse(localStorage.getItem('sapta_v3')||'{}'); }catch(e){ D={}; } }
+function saveData(){ localStorage.setItem('sapta_v3', JSON.stringify(D)); }
+function saveNow(){ saveData(); showToast('✓ Saved!','green'); }
+function g(m,p,k){ return D?.[m]?.[p]?.[k] ?? ''; }
+function sv(m,p,k,v){ if(!D[m])D[m]={}; if(!D[m][p])D[m][p]={}; D[m][p][k]=v; saveData(); }
+function inp(m,p,k){ return `<input class="ci" value="${(g(m,p,k)+'').replace(/"/g,'&quot;')}" onchange="sv('${m}','${p}','${k}',this.value);refresh()">`; }
+function selInp(m,p,k,opts){ const v=g(m,p,k)||opts[0]; return `<select class="cs" onchange="sv('${m}','${p}','${k}',this.value);refresh()">${opts.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`; }
+function num(v){ const n=parseFloat(v); return isNaN(n)?0:n; }
+function fmt(v,d=0){ const n=parseFloat(v); return isNaN(n)?'—':n.toLocaleString('en-IN',{maximumFractionDigits:d}); }
+function ck(s){ return s.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/_+/g,'_').replace(/_$/,''); }
+function showToast(msg, cls){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast '+cls; t.style.display='block'; setTimeout(()=>t.style.display='none',2500); }
+function exportJSON(){ const b=new Blob([JSON.stringify(D,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='saptapatha_data.json'; a.click(); }
+function rag(v,t,inv=false){
+  if(!v||!num(v)) return '<span class="tn">—</span>';
+  const r=num(v)/num(t);
+  if(inv) return r<=0.9?'<span class="td">🟢 Good</span>':r<=1.1?'<span class="tp">🟡 Moderate</span>':'<span class="to">🔴 Poor</span>';
+  return r>=0.9?'<span class="td">🟢 On Track</span>':r>=0.7?'<span class="tp">🟡 Watchlist</span>':'<span class="to">🔴 Critical</span>';
+}
+
+// ── IMPORT ENGINE ─────────────────────────────────────────────────
+function doImport(pillar, input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array', cellDates:false});
+      const stEl = document.getElementById(pillar+'ImportSt');
+      let count = 0;
+      if(pillar==='energy')  count = importEnergy(wb);
+      if(pillar==='water')   count = importWater(wb);
+      if(pillar==='food')    count = importFood(wb);
+      if(pillar==='earth')   count = importEarth(wb);
+      if(pillar==='air')     count = importAir(wb);
+      if(pillar==='people')  count = importPeople(wb);
+      if(pillar==='shelter') count = importShelter(wb);
+      saveData();
+      stEl.textContent = '✓ '+count+' values imported';
+      stEl.className = 'import-st ok';
+      showToast('✓ '+pillar.charAt(0).toUpperCase()+pillar.slice(1)+' imported ('+count+' values)','blue');
+      refresh();
+    }catch(err){
+      document.getElementById(pillar+'ImportSt').textContent = '✗ Error: '+err.message;
+      document.getElementById(pillar+'ImportSt').className = 'import-st err';
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  input.value='';
+}
+
+function getSheet(wb, name){
+  const n = wb.SheetNames.find(s=>s===name||s.trim()===name.trim());
+  if(!n) throw new Error('Sheet "'+name+'" not found. Available: '+wb.SheetNames.join(', '));
+  return XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:''});
+}
+function cleanVal(v){ if(v===''||v===null||v===undefined) return ''; const s=v.toString().trim(); return (s==='-'||s==='#DIV/0!'||s==='#VALUE!'||s==='#N/A'||s==='#REF!') ? '' : s; }
+
+// ENERGY: Sheet "1a-Installed vs Production"
+// Section B (rows 19-32, 0-idx 18-31): Month | Planned | Actual | % | Peak kWh | Peak Date | Avg Daily
+// Section C (rows 35-43, 0-idx 34-42): Parameter | Apr..Mar
+function importEnergy(wb){
+  const d = getSheet(wb,'1a-Installed vs Production');
+  let count=0;
+  // Section B monthly production (rows 20-31 = idx 19-30)
+  const mLong = Object.keys(ML);
+  for(let i=19;i<=30;i++){
+    const row = d[i]||[];
+    const mName = (row[1]||'').toString().trim();
+    const m = ML[mName]; if(!m) continue;
+    const vals = [{k:'planned',ci:2},{k:'actual_solar',ci:3},{k:'peak_kwh',ci:5},{k:'peak_date',ci:6},{k:'avg_daily',ci:7}];
+    vals.forEach(v=>{ const c=cleanVal(row[v.ci]); if(c){ sv(m,'energy',v.k,c); count++; } });
+  }
+  // Section C performance (rows 36-43 = idx 35-42)
+  const perfMap = {
+    'Total Solar Energy Generated':'actual_solar',
+    'Total DG Energy':'actual_dg',
+    'Total Energy Produced':'total_kwh',
+    'Planned Production':'planned',
+    'Performance Ratio':'perf_performance_ratio',
+    'Specific Yield':'perf_specific_yield',
+    'Plant Load Factor':'perf_plant_load_factor',
+  };
+  for(let i=35;i<=42;i++){
+    const row = d[i]||[];
+    const lbl = (row[1]||'').toString().trim();
+    const key = Object.keys(perfMap).find(k=>lbl.startsWith(k));
+    if(!key) continue;
+    MONTHS.forEach(m=>{ const c=cleanVal(row[MI[m]]); if(c){ sv(m,'energy',perfMap[key],c); count++; } });
+  }
+  return count;
+}
+
+// WATER: Sheet "2a-Source Stability"
+// Section A (rows 14-18, idx 13-17): Source | Apr..Mar
+// Labels: Dug Well 1, Dug Well 2, Borewell, Mission Bhagiratha, Total
+function importWater(wb){
+  const d = getSheet(wb,'2a-Source Stability');
+  let count=0;
+  const sourceMap = {
+    'Dug Well 1':'dug1','Dug Well 2':'dug2','Borewell':'bore',
+    'Mission Bhagiratha':'mission','Total from All Sources':'total'
+  };
+  for(let i=13;i<=17;i++){
+    const row = d[i]||[];
+    const lbl = (row[1]||'').toString().trim();
+    const key = Object.keys(sourceMap).find(k=>lbl.startsWith(k.substring(0,12)));
+    if(!key) continue;
+    MONTHS.forEach(m=>{ const c=cleanVal(row[MI[m]]); if(c){ sv(m,'water',sourceMap[key],c); count++; } });
+  }
+  return count;
+}
+
+// FOOD: Sheet "3a-Crop Production"
+// Crop table rows 15-32 (idx 14-31): S.No | Name | Cat | Season | Area | Baseline | Apr(idx6)..Mar(idx17)
+// Monthly summary rows 51-62 (idx 50-61): MonthName | Planned | Actual | Achieve% | Families | RAG
+function importFood(wb){
+  const d = getSheet(wb,'3a-Crop Production');
+  let count=0;
+  // Crop actuals (rows 15-32 = idx 14-31)
+  CROPS.forEach((cr,i)=>{
+    const row = d[14+i]||[];
+    // verify crop name matches
+    const rowName = (row[1]||'').toString().trim();
+    MONTHS.forEach(m=>{ const c=cleanVal(row[FOOD_MI[m]]); if(c){ sv(m,'food',ck(cr[0])+'_actual',c); count++; } });
+  });
+  // Monthly summary (rows 51-62 = idx 50-61)
+  for(let i=50;i<=61;i++){
+    const row = d[i]||[];
+    const mName = (row[0]||'').toString().trim();
+    const m = ML[mName]; if(!m) continue;
+    const planned=cleanVal(row[1]), actual=cleanVal(row[2]), fam=cleanVal(row[4]);
+    if(planned){ sv(m,'food','monthly_planned',planned); count++; }
+    if(actual){ sv(m,'food','monthly_actual',actual); count++; }
+    if(fam){ sv(m,'food','families',fam); count++; }
+  }
+  return count;
+}
+
+// EARTH: Sheet "4b-Waste Disposal"
+// Disposal (rows 14-24, idx 13-23): Method | Apr..Mar
+// Zero waste (rows 36-43, idx 35-42): Metric | Apr..Mar
+function importEarth(wb){
+  const d = getSheet(wb,'4b-Waste Disposal');
+  let count=0;
+  const dispMap = {
+    'On-site Compost':'on_site_composting','On-site Vermicompost':'vermicomposting',
+    'Biogas Digester':'biogas_digester','Dry Waste Recycl':'dry_waste_recycling',
+    'Authorized E-Wa':'e_waste_authorized','Construction Wa':'construction_waste',
+    'Authorized Land':'landfill_authorized','Biomedical Wast':'biomedical_waste',
+    'Hazardous Waste':'hazardous_waste','Incineration':'incineration','TOTAL':'disp_total'
+  };
+  for(let i=13;i<=23;i++){
+    const row = d[i]||[];
+    const lbl = (row[1]||'').toString().trim();
+    const key = Object.keys(dispMap).find(k=>lbl.startsWith(k));
+    if(!key) continue;
+    MONTHS.forEach(m=>{ const c=cleanVal(row[MI[m]]); if(c){ sv(m,'earth','disp_'+dispMap[key],c); count++; } });
+  }
+  const zeroMap = {
+    'Total Waste Gen':'total_waste_generated','Total Diverted':'total_diverted',
+    'Diversion Rate':'diversion_rate','Residue Sent':'residue_landfill',
+    'Landfill Rate':'landfill_rate','Per Capita Wast':'per_capita_waste',
+    'Target Diversio':'target_diversion'
+  };
+  for(let i=35;i<=42;i++){
+    const row = d[i]||[];
+    const lbl = (row[1]||'').toString().trim();
+    const key = Object.keys(zeroMap).find(k=>lbl.startsWith(k));
+    if(!key) continue;
+    MONTHS.forEach(m=>{ const c=cleanVal(row[MI[m]]); if(c){ sv(m,'earth',zeroMap[key],c); count++; } });
+  }
+  return count;
+}
+
+// AIR: Sheet "5a-Outdoor Air Quality"
+// Monthly blocks: Apr at R15 (idx 14), each block = 12 rows
+// Block layout: [0]=month name, [1]=header, [2..9]=8 locations, [10]=Community Avg
+// Location cols: B=idx1 label, C=idx2 w1, D=idx3 w2, E=idx4 w3, F=idx5 w4, G=idx6 monthly_avg
+function importAir(wb){
+  const d = getSheet(wb,'5a-Outdoor Air Quality');
+  let count=0;
+  MONTHS.forEach((m,mi)=>{
+    const blockStart = 14 + mi*12; // 0-indexed start of month block
+    // Location rows: blockStart+2 to blockStart+9
+    AIR_LOCS.forEach((loc,li)=>{
+      const row = d[blockStart+2+li]||[];
+      const lk = ck(loc);
+      const w1=cleanVal(row[2]),w2=cleanVal(row[3]),w3=cleanVal(row[4]),w4=cleanVal(row[5]);
+      const avg=cleanVal(row[6]);
+      if(w1){ sv(m,'air',lk+'_w1',w1); count++; }
+      if(w2){ sv(m,'air',lk+'_w2',w2); count++; }
+      if(w3){ sv(m,'air',lk+'_w3',w3); count++; }
+      if(w4){ sv(m,'air',lk+'_w4',w4); count++; }
+      if(avg){ sv(m,'air',lk+'_avg',avg); count++; }
+    });
+    // Community Average row
+    const commRow = d[blockStart+10]||[];
+    // Monthly avg for community is in col F (idx 6) or computed
+    const commAvg = cleanVal(commRow[6])||cleanVal(commRow[2]);
+    if(commAvg){ sv(m,'air','community_avg',commAvg); count++; }
+  });
+  return count;
+}
+
+// PEOPLE: Sheet "6a-Footfall Summary"
+// Rows 14-19 (idx 13-18): Cluster | Villas | Apr..Mar (cols: idx0=cluster, idx1=villas, idx2=Apr..idx13=Mar)
+function importPeople(wb){
+  const d = getSheet(wb,'6a-Footfall Summary');
+  let count=0;
+  CLUSTERS.forEach((cl,ci)=>{
+    const row = d[13+ci]||[];
+    MONTHS.forEach(m=>{ const c=cleanVal(row[PPL_MI[m]]); if(c){ sv(m,'people',ck(cl[0]),c); count++; } });
+  });
+  return count;
+}
+
+// SHELTER: Sheet "7b-PPM Report"
+// Rows 14+ (idx 13+): S.No | Location | Category | Activity | Frequency | Month | Sched | Actual | Status | Done By | Remarks
+// Filter by Month column (idx 5) for each month
+function importShelter(wb){
+  const d = getSheet(wb,'7b-PPM Report');
+  let count=0;
+  // Build a lookup: month_name -> { task_no -> row }
+  for(let i=13;i<d.length;i++){
+    const row = d[i]||[];
+    const sno = parseInt(row[0]);
+    if(!sno || sno<1 || sno>27) continue;
+    const mName = (row[5]||'').toString().trim();
+    const m = ML[mName]; if(!m) continue;
+    const k = 't'+sno;
+    const sched = cleanVal(row[6]), actual = cleanVal(row[7]);
+    const status = cleanVal(row[8]), doneBy = cleanVal(row[9]), remarks = cleanVal(row[10]);
+    // Format dates: XLSX returns serial numbers or strings
+    const formatDate = v => { if(!v) return ''; if(typeof v==='number'){ const d=new Date(Math.round((v-25569)*86400*1000)); return d.toISOString().split('T')[0]; } return v.toString(); };
+    if(sched){ sv(m,'shelter',k+'_sched',formatDate(sched)); count++; }
+    if(actual){ sv(m,'shelter',k+'_actual',formatDate(actual)); count++; }
+    if(status){ sv(m,'shelter',k+'_status',status); count++; }
+    if(doneBy){ sv(m,'shelter',k+'_by',doneBy); count++; }
+    if(remarks){ sv(m,'shelter',k+'_remarks',remarks); count++; }
+  }
+  return count;
+}
 
 // ── NAVIGATION ────────────────────────────────────────────────────
 document.querySelectorAll('.nav-item').forEach(el=>{
@@ -494,23 +606,16 @@ document.querySelectorAll('.nav-item').forEach(el=>{
     renderSection(sec);
   });
 });
-document.getElementById('monthSel').addEventListener('change',e=>{
+document.getElementById('monthSel').addEventListener('change', e=>{
   curMonth = e.target.value;
-  document.getElementById('topbarMonth').textContent = 'Month: '+curMonth;
+  document.getElementById('topMonthLbl').textContent = 'Month: '+curMonth;
   refresh();
 });
 
-// ── RENDER ────────────────────────────────────────────────────────
-function refresh(){
-  const active = document.querySelector('.section.active');
-  if(!active) return;
-  renderSection(active.id.replace('sec-',''));
-}
+function refresh(){ const a=document.querySelector('.section.active'); if(a) renderSection(a.id.replace('sec-','')); }
 function renderSection(sec){
   curMonth = document.getElementById('monthSel').value;
-  ['execBadge','energyBadge','waterBadge','foodBadge','earthBadge','airBadge','peopleBadge','shelterBadge'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.textContent=curMonth+' 2025';
-  });
+  ['execBadge','eBadge','wBadge','fBadge','earthBadge','airBadge','pplBadge','shBadge'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=curMonth+' 2025'; });
   if(sec==='exec')    renderExec();
   if(sec==='energy')  renderEnergy();
   if(sec==='water')   renderWater();
@@ -522,318 +627,229 @@ function renderSection(sec){
 }
 
 // ── EXEC ──────────────────────────────────────────────────────────
-function getEnergyVal(m){ return num(g(m,'energy','actual_solar'))+num(g(m,'energy','actual_dg')); }
-function getWaterVal(m){ return num(g(m,'water','dug1'))+num(g(m,'water','dug2'))+num(g(m,'water','bore'))+num(g(m,'water','mission')); }
-function getFoodVal(m){ return CROPS.reduce((s,c)=>s+num(g(m,'food',cropKey(c[0])+'_actual')),0); }
-function getEarthVal(m){ return num(g(m,'earth','diversion_rate')); }
-function getAirVal(m){ return MONTHS.reduce((s,mx)=>0,0)||num(g(m,'air','community_avg')); }
-function getPeopleVal(m){ return CLUSTERS.reduce((s,c)=>s+num(g(m,'people',clKey(c[0]))),0); }
-function getPPMDone(m){ return PPM_TASKS.filter(t=>g(m,'shelter','t'+t[0]+'_status')==='Done').length; }
+function getEVal(m){ return num(g(m,'energy','actual_solar'))+num(g(m,'energy','actual_dg'))||num(g(m,'energy','total_kwh')); }
+function getWVal(m){ return num(g(m,'water','dug1'))+num(g(m,'water','dug2'))+num(g(m,'water','bore'))+num(g(m,'water','mission'))||num(g(m,'water','total')); }
+function getFVal(m){ return num(g(m,'food','monthly_actual'))||CROPS.reduce((s,c)=>s+num(g(m,'food',ck(c[0])+'_actual')),0); }
+function getErthVal(m){ return num(g(m,'earth','diversion_rate')); }
+function getAirVal(m){ return num(g(m,'air','community_avg')); }
+function getPplVal(m){ return CLUSTERS.reduce((s,cl)=>s+num(g(m,'people',ck(cl[0]))),0); }
+function getShlVal(m){ return PPM_TASKS.filter(t=>(g(m,'shelter','t'+t[0]+'_status')||'').includes('Done')).length; }
 
 function renderExec(){
   const m = curMonth;
+  document.getElementById('execBadge').textContent = m+' 2025';
+  document.getElementById('execMonthLbl').textContent = m;
   const pillars = [
-    {icon:'⚡',name:'Energy',val:getEnergyVal(m),unit:'kWh',tgt:45000,inv:false},
-    {icon:'💧',name:'Water',val:getWaterVal(m),unit:'KL',tgt:500,inv:false},
-    {icon:'🌱',name:'Food',val:getFoodVal(m),unit:'kg',tgt:2000,inv:false},
-    {icon:'🌍',name:'Earth',val:num(g(m,'earth','diversion_rate')),unit:'% diverted',tgt:90,inv:false},
-    {icon:'💨',name:'Air',val:num(g(m,'air','community_avg')),unit:'µg/m³ PM2.5',tgt:60,inv:true},
-    {icon:'👥',name:'People',val:getPeopleVal(m),unit:'footfall',tgt:500,inv:false},
-    {icon:'🏠',name:'Shelter',val:getPPMDone(m),unit:'PPM done',tgt:27,inv:false}
+    {ic:'⚡',nm:'Energy',v:getEVal(m),u:'kWh',t:45000,inv:false},
+    {ic:'💧',nm:'Water',v:getWVal(m),u:'KL',t:500,inv:false},
+    {ic:'🌱',nm:'Food',v:getFVal(m),u:'kg',t:2000,inv:false},
+    {ic:'🌍',nm:'Earth',v:getErthVal(m),u:'% diverted',t:90,inv:false},
+    {ic:'💨',nm:'Air',v:getAirVal(m),u:'µg/m³ PM2.5',t:60,inv:true},
+    {ic:'👥',nm:'People',v:getPplVal(m),u:'footfall',t:400,inv:false},
+    {ic:'🏠',nm:'Shelter',v:getShlVal(m),u:'PPM done',t:27,inv:false}
   ];
-  // Cards
-  document.getElementById('execCards').innerHTML = pillars.map(p=>{
-    const hasData = p.val > 0;
-    const r = p.tgt>0 ? p.val/p.tgt : 0;
-    const ok = p.inv ? r<=0.9 : r>=0.9;
-    const warn = p.inv ? r<=1.1 : r>=0.7;
-    const stCls = !hasData?'status-grey':ok?'status-green':warn?'status-amber':'status-red';
-    const stTxt = !hasData?'No Data':ok?'On Track':warn?'Watchlist':'Critical';
-    return `<div class="kpi-card">
-      <div class="c-icon">${p.icon}</div>
-      <div class="c-name">${p.name}</div>
-      <div class="c-val">${hasData?p.val.toLocaleString('en-IN',{maximumFractionDigits:1}):'—'}</div>
-      <div class="c-unit">${p.unit}</div>
-      <div class="c-status ${stCls}">${stTxt}</div>
-    </div>`;
+  const cardsCls=(p)=>{if(!p.v)return'sn';const r=p.t>0?p.v/p.t:0;if(p.inv)return r<=0.9?'sg':r<=1.1?'sa':'sr';return r>=0.9?'sg':r>=0.7?'sa':'sr';};
+  const cardsTxt=(p)=>{if(!p.v)return'No Data';const r=p.t>0?p.v/p.t:0;if(p.inv)return r<=0.9?'On Track':r<=1.1?'Moderate':'High';return r>=0.9?'On Track':r>=0.7?'Watchlist':'Critical';};
+  document.getElementById('execCards').innerHTML = pillars.map(p=>`<div class="kpi-card"><div class="ci">${p.ic}</div><div class="cn">${p.nm}</div><div class="cv">${p.v?p.v.toLocaleString('en-IN',{maximumFractionDigits:1}):'—'}</div><div class="cu">${p.u}</div><div class="cs ${cardsCls(p)}">${cardsTxt(p)}</div></div>`).join('');
+  document.getElementById('execTbody').innerHTML = pillars.map(p=>{
+    const cls=cardsCls(p),txt=cardsTxt(p); return `<tr><td>${p.ic} ${p.nm}</td><td style="color:var(--sub);font-size:11px">${p.u}</td><td><b>${p.v?p.v.toLocaleString('en-IN',{maximumFractionDigits:1}):'—'}</b></td><td><span class="cs ${cls}">${txt}</span></td></tr>`;
   }).join('');
-  // Status table
-  document.getElementById('execStatusBody').innerHTML = pillars.map(p=>{
-    const hasData = p.val > 0;
-    const r = p.tgt>0 ? p.val/p.tgt : 0;
-    const ok = p.inv ? r<=0.9 : r>=0.9;
-    const warn = p.inv ? r<=1.1 : r>=0.7;
-    const stCls = !hasData?'tag-na':ok?'tag-done':warn?'tag-pending':'tag-overdue';
-    const stTxt = !hasData?'No Data':ok?'🟢 On Track':warn?'🟡 Watchlist':'🔴 Critical';
-    return `<tr><td>${p.icon} ${p.name}</td><td style="color:var(--sub);font-size:11px">${p.unit}</td><td><b>${hasData?p.val.toLocaleString('en-IN',{maximumFractionDigits:1}):'—'}</b></td><td><span class="${stCls}">${stTxt}</span></td></tr>`;
-  }).join('');
-  // MoM chart
-  const labels = MONTHS;
-  const datasets = [
-    {label:'Energy (kWh/100)',data:MONTHS.map(m=>getEnergyVal(m)/100||null),borderColor:'#F59E0B',tension:.4,pointRadius:3},
-    {label:'Water (KL)',data:MONTHS.map(m=>getWaterVal(m)||null),borderColor:'#3B82F6',tension:.4,pointRadius:3},
-    {label:'Food (kg)',data:MONTHS.map(m=>getFoodVal(m)||null),borderColor:'#10B981',tension:.4,pointRadius:3},
-    {label:'People (footfall)',data:MONTHS.map(m=>getPeopleVal(m)||null),borderColor:'#8B5CF6',tension:.4,pointRadius:3},
-  ];
-  if(momChart) momChart.destroy();
-  momChart = new Chart(document.getElementById('chartMoM'),{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  const kd = (fn,div) => MONTHS.map(mo=>(fn(mo)/div)||null);
+  if(charts.mom) charts.mom.destroy();
+  charts.mom = new Chart(document.getElementById('cMoM'),{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Energy (÷100 kWh)',data:kd(getEVal,100),borderColor:'#F59E0B',tension:.4,pointRadius:3,borderWidth:2},
+    {label:'Water (KL)',data:kd(getWVal,1),borderColor:'#3B82F6',tension:.4,pointRadius:3,borderWidth:2},
+    {label:'Food (kg)',data:kd(getFVal,1),borderColor:'#10B981',tension:.4,pointRadius:3,borderWidth:2},
+    {label:'Footfall',data:kd(getPplVal,1),borderColor:'#8B5CF6',tension:.4,pointRadius:3,borderWidth:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
-// ── ENERGY ───────────────────────────────────────────────────────
+// ── ENERGY ────────────────────────────────────────────────────────
 function renderEnergy(){
-  const m = curMonth;
-  document.getElementById('energyBadge').textContent = m+' 2025';
-  // FY table
+  const m=curMonth;
+  document.getElementById('ePerfMonthLbl').textContent=m;
   let html='';
   MONTHS.forEach(mo=>{
-    const solar=g(mo,'energy','actual_solar'), dg=g(mo,'energy','actual_dg'), pl=g(mo,'energy','planned');
-    const total = num(solar)+num(dg);
-    const ach = pl ? (total/num(pl)*100).toFixed(1)+'%':'—';
-    const rowClass = mo===m?'style="background:#EEF7F3"':'';
-    html+=`<tr ${rowClass}><td><b>${mo}</b></td>
-      <td>${inp(mo,'energy','planned')}</td>
-      <td>${inp(mo,'energy','actual_solar')}</td>
+    const sol=g(mo,'energy','actual_solar'),dg=g(mo,'energy','actual_dg'),pl=g(mo,'energy','planned');
+    const tot=num(sol)+num(dg)||num(g(mo,'energy','total_kwh'));
+    const ach=num(pl)>0?(tot/num(pl)*100).toFixed(1)+'%':'—';
+    html+=`<tr class="${mo===m?'tr-hl':''}"><td><b>${mo}</b></td>
+      <td>${inp(mo,'energy','planned')}</td><td>${inp(mo,'energy','actual_solar')}</td>
       <td>${inp(mo,'energy','actual_dg')}</td>
-      <td style="font-weight:700;color:var(--teal)">${total||'—'}</td>
-      <td>${ach}</td>
-      <td>${inp(mo,'energy','peak_kwh')}</td>
-      <td>${inp(mo,'energy','peak_date')}</td>
-      <td>${inp(mo,'energy','avg_daily')}</td></tr>`;
+      <td style="font-weight:700;color:var(--teal)">${fmt(tot)}</td><td>${ach}</td>
+      <td>${inp(mo,'energy','peak_kwh')}</td><td>${inp(mo,'energy','avg_daily')}</td></tr>`;
   });
-  document.getElementById('energyFYBody').innerHTML = html;
-  // Perf params
-  document.getElementById('energyPerfBody').innerHTML = ENERGY_PERF.map(p=>{
-    const k = p.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_');
-    return `<tr><td>${p}</td><td>${inp(m,'energy','perf_'+k)}</td><td style="color:var(--muted);font-size:11px">${p.includes('kWh')?'kWh/kWp':'%'}</td></tr>`;
-  }).join('');
-  // Chart
-  const solArr = MONTHS.map(mo=>num(g(mo,'energy','actual_solar'))||null);
-  const dgArr  = MONTHS.map(mo=>num(g(mo,'energy','actual_dg'))||null);
-  if(energyChart) energyChart.destroy();
-  energyChart = new Chart(document.getElementById('chartEnergy'),{type:'bar',
-    data:{labels:MONTHS,datasets:[{label:'Solar (kWh)',data:solArr,backgroundColor:'#F59E0B88'},{label:'DG (kWh)',data:dgArr,backgroundColor:'#EF444488'}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  document.getElementById('energyBody').innerHTML=html;
+  document.getElementById('energyPerfBody').innerHTML=ENERGY_PERF.map(p=>`<tr><td>${p}</td><td>${inp(m,'energy','perf_'+ck(p))}</td><td style="color:var(--mut);font-size:11px">${p.includes('kWh')?'kWh/kWp':'%'}</td></tr>`).join('');
+  if(charts.energy) charts.energy.destroy();
+  charts.energy=new Chart(document.getElementById('cEnergy'),{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'Solar (kWh)',data:MONTHS.map(mo=>num(g(mo,'energy','actual_solar'))||null),backgroundColor:'#F59E0B88',borderColor:'#F59E0B',borderWidth:1},
+    {label:'DG (kWh)',data:MONTHS.map(mo=>num(g(mo,'energy','actual_dg'))||null),backgroundColor:'#EF444488',borderColor:'#EF4444',borderWidth:1},
+  ]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}}});
 }
 
 // ── WATER ─────────────────────────────────────────────────────────
 function renderWater(){
-  document.getElementById('waterBadge').textContent = curMonth+' 2025';
   let html='';
   MONTHS.forEach(mo=>{
     const d1=g(mo,'water','dug1'),d2=g(mo,'water','dug2'),bo=g(mo,'water','bore'),mi=g(mo,'water','mission');
-    const tot=num(d1)+num(d2)+num(bo)+num(mi);
-    const rowClass = mo===curMonth?'style="background:#EEF7F3"':'';
-    html+=`<tr ${rowClass}><td><b>${mo}</b></td>
+    const tot=num(d1)+num(d2)+num(bo)+num(mi)||num(g(mo,'water','total'));
+    html+=`<tr class="${mo===curMonth?'tr-hl':''}"><td><b>${mo}</b></td>
       <td>${inp(mo,'water','dug1')}</td><td>${inp(mo,'water','dug2')}</td>
       <td>${inp(mo,'water','bore')}</td><td>${inp(mo,'water','mission')}</td>
-      <td style="font-weight:700;color:var(--teal)">${tot||'—'}</td>
-      <td>${tot>0?'<span class="tag-done">🟢 Available</span>':'<span class="tag-na">—</span>'}</td></tr>`;
+      <td style="font-weight:700;color:var(--teal)">${fmt(tot)}</td></tr>`;
   });
-  document.getElementById('waterFYBody').innerHTML = html;
-  // Chart
-  if(waterChart) waterChart.destroy();
-  waterChart = new Chart(document.getElementById('chartWater'),{type:'line',
-    data:{labels:MONTHS,datasets:[
-      {label:'Dug Well 1',data:MONTHS.map(m=>num(g(m,'water','dug1'))||null),borderColor:'#3B82F6',tension:.4,fill:true,backgroundColor:'#3B82F611'},
-      {label:'Dug Well 2',data:MONTHS.map(m=>num(g(m,'water','dug2'))||null),borderColor:'#06B6D4',tension:.4},
-      {label:'Borewell',data:MONTHS.map(m=>num(g(m,'water','bore'))||null),borderColor:'#8B5CF6',tension:.4},
-      {label:'Mission Bhagiratha',data:MONTHS.map(m=>num(g(m,'water','mission'))||null),borderColor:'#10B981',tension:.4},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  document.getElementById('waterBody').innerHTML=html;
+  if(charts.water) charts.water.destroy();
+  charts.water=new Chart(document.getElementById('cWater'),{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Dug Well 1',data:MONTHS.map(mo=>num(g(mo,'water','dug1'))||null),borderColor:'#3B82F6',tension:.4,fill:true,backgroundColor:'#3B82F611'},
+    {label:'Dug Well 2',data:MONTHS.map(mo=>num(g(mo,'water','dug2'))||null),borderColor:'#06B6D4',tension:.4},
+    {label:'Borewell',data:MONTHS.map(mo=>num(g(mo,'water','bore'))||null),borderColor:'#8B5CF6',tension:.4},
+    {label:'Mission Bhagiratha',data:MONTHS.map(mo=>num(g(mo,'water','mission'))||null),borderColor:'#10B981',tension:.4},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
-// ── FOOD ─────────────────────────────────────────────────────────
-function cropKey(name){ return name.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_'); }
+// ── FOOD ──────────────────────────────────────────────────────────
 function renderFood(){
-  const m = curMonth;
-  document.getElementById('foodBadge').textContent = m+' 2025';
-  document.getElementById('foodMonthLbl').textContent = m;
-  // Crop table
-  let totalP=0,totalA=0,html='';
+  const m=curMonth;
+  document.getElementById('foodMonthLbl').textContent=m;
+  let tot=0, html='';
   CROPS.forEach(c=>{
-    const k=cropKey(c[0]);
-    const p=g(m,'food',k+'_planned'), a=g(m,'food',k+'_actual');
-    const v = num(a)-num(p);
-    totalP+=num(p); totalA+=num(a);
-    html+=`<tr><td style="font-weight:600">${c[0]}</td><td style="color:var(--muted);font-size:11px">${c[1]}</td>
-      <td style="color:var(--muted);font-size:11px">${c[2]}</td>
-      <td>${inp(m,'food',k+'_planned')}</td>
-      <td>${inp(m,'food',k+'_actual')}</td>
-      <td style="color:${v>=0?'var(--green)':'var(--red)'}">${num(a)>0?(v>=0?'+':'')+v.toFixed(0):'—'}</td></tr>`;
+    const k=ck(c[0]),a=g(m,'food',k+'_actual');
+    tot+=num(a);
+    html+=`<tr><td style="font-weight:600">${c[0]}</td><td style="font-size:11px;color:var(--sub)">${c[1]}</td><td style="font-size:11px;color:var(--mut)">${c[2]}</td><td>${inp(m,'food',k+'_actual')}</td></tr>`;
   });
-  document.getElementById('foodCropBody').innerHTML = html;
-  document.getElementById('foodTotalPlanned').textContent = totalP||'—';
-  document.getElementById('foodTotalActual').textContent = totalA||'—';
-  const varT = totalA-totalP;
-  document.getElementById('foodTotalVar').innerHTML = totalA>0?`<span style="color:${varT>=0?'var(--green)':'var(--red)'}">${varT>=0?'+':''}${varT.toFixed(0)}</span>`:'—';
-  // Monthly summary
+  document.getElementById('foodCropBody').innerHTML=html;
+  document.getElementById('foodTot').textContent=fmt(tot);
   let shtml='';
   MONTHS.forEach(mo=>{
-    const p=CROPS.reduce((s,c)=>s+num(g(mo,'food',cropKey(c[0])+'_planned')),0);
-    const a=CROPS.reduce((s,c)=>s+num(g(mo,'food',cropKey(c[0])+'_actual')),0);
-    const ach = p>0?(a/p*100).toFixed(1):'—';
-    const rowClass = mo===m?'style="background:#EEF7F3"':'';
-    shtml+=`<tr ${rowClass}><td><b>${mo}</b></td><td>${fmt(p)}</td><td>${fmt(a)}</td>
-      <td>${ach!=='—'?ach+'%':'—'}</td>
-      <td>${inp(mo,'food','families')}</td>
-      <td>${p>0?ragBadge(a,p):'<span class="tag-na">—</span>'}</td></tr>`;
+    const pl=g(mo,'food','monthly_planned'),ac=g(mo,'food','monthly_actual')||CROPS.reduce((s,c)=>s+num(g(mo,'food',ck(c[0])+'_actual')),0);
+    const ach=num(pl)>0?(num(ac)/num(pl)*100).toFixed(1):'—';
+    shtml+=`<tr class="${mo===m?'tr-hl':''}"><td><b>${mo}</b></td><td>${inp(mo,'food','monthly_planned')}</td>
+      <td style="font-weight:700">${fmt(ac)}</td><td>${ach!=='—'?ach+'%':'—'}</td>
+      <td>${inp(mo,'food','families')}</td><td>${num(pl)>0?rag(num(ac),num(pl)):'<span class="tn">—</span>'}</td></tr>`;
   });
-  document.getElementById('foodSummaryBody').innerHTML = shtml;
-  // Chart
-  if(foodChart) foodChart.destroy();
-  foodChart = new Chart(document.getElementById('chartFood'),{type:'bar',
-    data:{labels:MONTHS,datasets:[
-      {label:'Planned (kg)',data:MONTHS.map(mo=>CROPS.reduce((s,c)=>s+num(g(mo,'food',cropKey(c[0])+'_planned')),0)||null),backgroundColor:'#10B98144'},
-      {label:'Actual (kg)',data:MONTHS.map(mo=>CROPS.reduce((s,c)=>s+num(g(mo,'food',cropKey(c[0])+'_actual')),0)||null),backgroundColor:'#10B981'},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  document.getElementById('foodSumBody').innerHTML=shtml;
+  if(charts.food) charts.food.destroy();
+  const planArr=MONTHS.map(mo=>num(g(mo,'food','monthly_planned'))||null);
+  const actArr=MONTHS.map(mo=>num(g(mo,'food','monthly_actual'))||CROPS.reduce((s,c)=>s+num(g(mo,'food',ck(c[0])+'_actual')),0)||null);
+  charts.food=new Chart(document.getElementById('cFood'),{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'Planned (kg)',data:planArr,backgroundColor:'#10B98133',borderColor:'#10B981',borderWidth:1},
+    {label:'Actual (kg)',data:actArr,backgroundColor:'#10B98188',borderColor:'#10B981',borderWidth:1},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
 // ── EARTH ─────────────────────────────────────────────────────────
-function earthKey(name){ return name.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_'); }
 function renderEarth(){
-  document.getElementById('earthBadge').textContent = curMonth+' 2025';
-  // Disposal table header with months
-  const dispTbl = document.getElementById('earthDispTbl');
-  dispTbl.querySelector('thead tr').innerHTML = '<th>Disposal Method</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th>FY Total</th>';
+  const hdr = '<th>Method</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th>FY Total</th>';
+  document.getElementById('earthDispHdr').innerHTML=hdr;
+  const zHdr = '<th>Metric</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('');
+  document.getElementById('earthZeroHdr').innerHTML=zHdr;
   let dhtml='';
   EARTH_DISP.forEach(d=>{
-    const k=earthKey(d);
-    const vals = MONTHS.map(m=>num(g(m,'earth','disp_'+k)));
-    const total = vals.reduce((s,v)=>s+v,0);
-    const isHl = d==='Authorized Landfill'||d==='Landfill (Authorized)';
-    dhtml+=`<tr><td style="font-weight:${isHl?700:400};color:${isHl?'var(--red)':'inherit'}">${d}</td>${MONTHS.map((m)=>`<td ${m===curMonth?'style="background:#EEF7F3"':''}>${inp(m,'earth','disp_'+k)}</td>`).join('')}<td style="font-weight:700">${total||'—'}</td></tr>`;
+    const k=ck(d),isL=d.includes('Landfill');
+    const vals=MONTHS.map(m=>num(g(m,'earth','disp_'+k)));
+    const tot=vals.reduce((s,v)=>s+v,0);
+    dhtml+=`<tr><td style="font-size:11px;font-weight:${isL?700:400};color:${isL?'var(--red)':'inherit'}">${d}</td>${MONTHS.map((m,i)=>`<td ${m===curMonth?'style="background:#EEF7F3"':''}>${inp(m,'earth','disp_'+k)}</td>`).join('')}<td style="font-weight:700">${fmt(tot)}</td></tr>`;
   });
-  document.getElementById('earthDispBody').innerHTML = dhtml;
-  // Zero waste table
-  const zeroTbl = document.getElementById('earthZeroTbl');
-  zeroTbl.querySelector('thead tr').innerHTML = '<th>Metric</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('');
+  document.getElementById('earthDispBody').innerHTML=dhtml;
   let zhtml='';
   EARTH_ZERO.forEach(z=>{
-    const k=earthKey(z);
-    zhtml+=`<tr><td style="font-size:11px;font-weight:600">${z}</td>${MONTHS.map(m=>`<td>${inp(m,'earth',k)}</td>`).join('')}</tr>`;
+    const k=ck(z);
+    zhtml+=`<tr><td style="font-size:11px;font-weight:600">${z}</td>${MONTHS.map(m=>`<td ${m===curMonth?'style="background:#EEF7F3"':''}>${inp(m,'earth',k)}</td>`).join('')}</tr>`;
   });
-  document.getElementById('earthZeroBody').innerHTML = zhtml;
-  // Chart
-  if(earthChart) earthChart.destroy();
-  earthChart = new Chart(document.getElementById('chartEarth'),{type:'line',
-    data:{labels:MONTHS,datasets:[
-      {label:'Diversion Rate (%)',data:MONTHS.map(m=>num(g(m,'earth','diversion_rate_'))||null),borderColor:'#10B981',tension:.4,fill:true,backgroundColor:'#10B98111'},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:0,max:100,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  document.getElementById('earthZeroBody').innerHTML=zhtml;
+  if(charts.earth) charts.earth.destroy();
+  charts.earth=new Chart(document.getElementById('cEarth'),{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Diversion Rate (%)',data:MONTHS.map(m=>num(g(m,'earth','diversion_rate'))||null),borderColor:'#10B981',tension:.4,fill:true,backgroundColor:'#10B98111'},
+    {label:'Landfill Rate (%)',data:MONTHS.map(m=>num(g(m,'earth','landfill_rate'))||null),borderColor:'#EF4444',tension:.4},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:0,max:100,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
 // ── AIR ───────────────────────────────────────────────────────────
-function airKey(loc){ return loc.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_'); }
 function renderAir(){
-  const m = curMonth;
-  document.getElementById('airBadge').textContent = m+' 2025';
-  document.getElementById('airMonthLbl').textContent = m;
-  // PM table
-  let html=''; let commTotal=0,commCnt=0;
+  const m=curMonth;
+  document.getElementById('airMonthLbl').textContent=m;
+  let html=''; let ct=0,cs=0;
   AIR_LOCS.forEach(loc=>{
-    const k=airKey(loc);
-    const w1=num(g(m,'air',k+'_w1')),w2=num(g(m,'air',k+'_w2')),w3=num(g(m,'air',k+'_w3')),w4=num(g(m,'air',k+'_w4'));
-    const hasData = w1||w2||w3||w4;
-    const cnt = [w1,w2,w3,w4].filter(v=>v>0).length;
-    const avg = cnt>0?((w1+w2+w3+w4)/cnt).toFixed(1):'—';
-    if(cnt>0){commTotal+=w1+w2+w3+w4;commCnt+=cnt;}
-    const stBadge = avg==='—'?'<span class="tag-na">—</span>':num(avg)<=60?'<span class="tag-done">🟢 Good</span>':num(avg)<=100?'<span class="tag-pending">🟡 Moderate</span>':'<span class="tag-overdue">🔴 Poor</span>';
+    const lk=ck(loc);
+    const w1=num(g(m,'air',lk+'_w1')),w2=num(g(m,'air',lk+'_w2')),w3=num(g(m,'air',lk+'_w3')),w4=num(g(m,'air',lk+'_w4'));
+    const cnt=[w1,w2,w3,w4].filter(v=>v>0).length;
+    const avg=cnt>0?((w1+w2+w3+w4)/cnt).toFixed(1):'';
+    const storedAvg=g(m,'air',lk+'_avg');
+    const dispAvg=storedAvg||avg;
+    if(cnt>0){cs+=w1+w2+w3+w4;ct+=cnt;}
     html+=`<tr><td style="font-weight:600;font-size:11px">${loc}</td>
-      <td>${inp(m,'air',k+'_w1')}</td><td>${inp(m,'air',k+'_w2')}</td>
-      <td>${inp(m,'air',k+'_w3')}</td><td>${inp(m,'air',k+'_w4')}</td>
-      <td style="font-weight:700;color:var(--teal)">${avg}</td><td>${stBadge}</td></tr>`;
+      <td>${inp(m,'air',lk+'_w1')}</td><td>${inp(m,'air',lk+'_w2')}</td>
+      <td>${inp(m,'air',lk+'_w3')}</td><td>${inp(m,'air',lk+'_w4')}</td>
+      <td style="font-weight:700;color:var(--teal)">${dispAvg||'—'}</td>
+      <td>${dispAvg?rag(num(dispAvg),60,true):'<span class="tn">—</span>'}</td></tr>`;
   });
-  const commAvg = commCnt>0?(commTotal/commCnt).toFixed(1):'';
-  if(commAvg) s(m,'air','community_avg',commAvg);
-  html+=`<tr class="total-row"><td>Community Average</td><td colspan="4"></td><td>${commAvg||'—'}</td><td>${commAvg?ragBadge(num(commAvg),60,true):'<span class="tag-na">—</span>'}</td></tr>`;
-  document.getElementById('airPMBody').innerHTML = html;
-  // Summary
+  const commAvg = g(m,'air','community_avg')||(ct>0?(cs/ct).toFixed(1):'');
+  if(commAvg&&!g(m,'air','community_avg')) sv(m,'air','community_avg',commAvg);
+  html+=`<tr class="tr-tot"><td>Community Average</td><td colspan="4"></td><td>${commAvg||'—'}</td><td>${commAvg?rag(num(commAvg),60,true):'<span class="tn">—</span>'}</td></tr>`;
+  document.getElementById('airPMBody').innerHTML=html;
   let shtml='';
   MONTHS.forEach(mo=>{
     const avg=g(mo,'air','community_avg');
-    const rowClass = mo===m?'style="background:#EEF7F3"':'';
-    shtml+=`<tr ${rowClass}><td><b>${mo}</b></td><td style="font-weight:600">${avg||'—'}</td>
-      <td>${avg?ragBadge(num(avg),60,true):'<span class="tag-na">—</span>'}</td></tr>`;
+    shtml+=`<tr class="${mo===m?'tr-hl':''}"><td><b>${mo}</b></td><td style="font-weight:700">${avg||'—'}</td><td>${avg?rag(num(avg),60,true):'<span class="tn">—</span>'}</td></tr>`;
   });
-  document.getElementById('airSummaryBody').innerHTML = shtml;
-  // Chart
-  if(airChart) airChart.destroy();
-  airChart = new Chart(document.getElementById('chartAir'),{type:'line',
-    data:{labels:MONTHS,datasets:[
-      {label:'Community Avg PM2.5',data:MONTHS.map(mo=>num(g(mo,'air','community_avg'))||null),borderColor:'#6366F1',tension:.4,fill:true,backgroundColor:'#6366F111'},
-      {label:'NAAQS Limit (60)',data:MONTHS.map(()=>60),borderColor:'#EF4444',borderDash:[5,5],pointRadius:0},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:0,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  document.getElementById('airSumBody').innerHTML=shtml;
+  if(charts.air) charts.air.destroy();
+  charts.air=new Chart(document.getElementById('cAir'),{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Community Avg PM2.5',data:MONTHS.map(mo=>num(g(mo,'air','community_avg'))||null),borderColor:'#6366F1',tension:.4,fill:true,backgroundColor:'#6366F111'},
+    {label:'NAAQS Limit (60)',data:MONTHS.map(()=>60),borderColor:'#EF4444',borderDash:[5,5],pointRadius:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:0,grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
 // ── PEOPLE ────────────────────────────────────────────────────────
-function clKey(name){ return name.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_'); }
 function renderPeople(){
-  const m = curMonth;
-  document.getElementById('peopleBadge').textContent = m+' 2025';
-  document.getElementById('peopleMonthLbl').textContent = m;
-  // Cluster FY table
+  const m=curMonth;
+  document.getElementById('pplMonthLbl').textContent=m;
   let html='';
-  CLUSTERS.forEach(c=>{
-    const k=clKey(c[0]);
-    const totFY = MONTHS.reduce((s,mo)=>s+num(g(mo,'people',k)),0);
-    html+=`<tr><td style="font-weight:600">${c[0]}</td><td style="color:var(--muted);font-size:11px">${c[1]}</td>${MONTHS.map(mo=>`<td class="${mo===m?'hl':''}" style="${mo===m?'background:#EEF7F3;':''}">${inp(mo,'people',k)}</td>`).join('')}</tr>`;
+  CLUSTERS.forEach(cl=>{
+    const k=ck(cl[0]);
+    html+=`<tr><td style="font-weight:600">${cl[0]}</td><td style="color:var(--mut);font-size:11px">${cl[1]}</td>${MONTHS.map(mo=>`<td ${mo===m?'style="background:#EEF7F3"':''}>${inp(mo,'people',k)}</td>`).join('')}</tr>`;
   });
-  // Totals row
-  html+=`<tr class="total-row"><td>TOTAL</td><td>113</td>${MONTHS.map(mo=>{
-    const tot=CLUSTERS.reduce((s,c)=>s+num(g(mo,'people',clKey(c[0]))),0);
-    return `<td style="font-weight:700">${tot||'—'}</td>`;
-  }).join('')}</tr>`;
-  document.getElementById('peopleFYBody').innerHTML = html;
-  // Metrics
-  document.getElementById('peopleMetricsBody').innerHTML = PEOPLE_METRICS.map(pm=>{
-    const k=pm.toLowerCase().replace(/[^a-z0-9]/g,'_').replace(/__+/g,'_');
-    return `<tr><td style="font-weight:600;font-size:11px">${pm}</td><td>${inp(m,'people','metric_'+k)}</td></tr>`;
-  }).join('');
-  // Chart
-  if(peopleChart) peopleChart.destroy();
-  const totalByMonth = MONTHS.map(mo=>CLUSTERS.reduce((s,c)=>s+num(g(mo,'people',clKey(c[0]))),0)||null);
-  peopleChart = new Chart(document.getElementById('chartPeople'),{type:'bar',
-    data:{labels:MONTHS,datasets:[
-      {label:'Total Footfall',data:totalByMonth,backgroundColor:'#8B5CF688',borderColor:'#8B5CF6',borderWidth:1},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
+  html+=`<tr class="tr-tot"><td>TOTAL</td><td>113</td>${MONTHS.map(mo=>{const t=CLUSTERS.reduce((s,cl)=>s+num(g(mo,'people',ck(cl[0]))),0);return`<td>${t||'—'}</td>`;}).join('')}</tr>`;
+  document.getElementById('peopleBody').innerHTML=html;
+  document.getElementById('pplMetBody').innerHTML=PPL_METRICS.map(pm=>`<tr><td style="font-weight:600;font-size:11px">${pm}</td><td>${inp(m,'people','met_'+ck(pm))}</td></tr>`).join('');
+  if(charts.people) charts.people.destroy();
+  charts.people=new Chart(document.getElementById('cPeople'),{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'Total Footfall',data:MONTHS.map(mo=>CLUSTERS.reduce((s,cl)=>s+num(g(mo,'people',ck(cl[0]))),0)||null),backgroundColor:'#8B5CF688',borderColor:'#8B5CF6',borderWidth:1},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10}}}}}});
 }
 
 // ── SHELTER ───────────────────────────────────────────────────────
 function renderShelter(){
-  const m = curMonth;
-  document.getElementById('shelterBadge').textContent = m+' 2025';
-  document.getElementById('shelterMonthLbl').textContent = m;
-  document.getElementById('shelterMonthLbl2').textContent = m;
-  let done=0,pending=0,overdue=0;
-  const statuses=['Done','Pending','Overdue','N/A – Not This Month'];
+  const m=curMonth;
+  document.getElementById('shMonLbl').textContent=m;
+  document.getElementById('shMonLbl2').textContent=m;
+  let done=0,pend=0,over=0;
+  const STATUSES=['Done','Pending','Overdue','N/A – Not This Month'];
+  const catColors={MEP:'#EEF2FF',Civil:'#FEF3C7',Landscape:'#D1FAE5','Pest Mgmt':'#FCE7F3'};
   let html='';
   PPM_TASKS.forEach(t=>{
     const k='t'+t[0];
-    const st = g(m,'shelter',k+'_status')||'Pending';
-    if(st==='Done') done++;
-    else if(st==='Overdue') overdue++;
-    else if(st==='Pending') pending++;
-    const stTag = st==='Done'?'tag-done':st==='Overdue'?'tag-overdue':st==='N/A – Not This Month'?'tag-na':'tag-pending';
-    html+=`<tr>
-      <td style="font-size:11px;color:var(--muted)">${t[0]}</td>
-      <td style="font-weight:600;font-size:12px">${t[1]}</td>
-      <td><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;background:${t[2]==='MEP'?'#EEF2FF':t[2]==='Civil'?'#FEF3C7':t[2]==='Landscape'?'#D1FAE5':'#FCE7F3'}">${t[2]}</span></td>
-      <td style="font-size:11px">${t[3]}</td>
-      <td style="font-size:10px;color:var(--muted)">${t[4]}</td>
-      <td>${inp(m,'shelter',k+'_sched')}</td>
-      <td>${inp(m,'shelter',k+'_actual')}</td>
-      <td><select class="cell-select" onchange="s('${m}','shelter','${k}_status',this.value);renderShelter()">${statuses.map(o=>`<option${o===st?' selected':''}>${o}</option>`).join('')}</select></td>
-      <td>${inp(m,'shelter',k+'_by')}</td>
-      <td>${inp(m,'shelter',k+'_remarks')}</td></tr>`;
+    const st=g(m,'shelter',k+'_status')||'Pending';
+    if(st==='Done') done++; else if(st==='Overdue') over++; else if(st==='Pending') pend++;
+    const stCls=st==='Done'?'td':st==='Overdue'?'to':st.includes('N/A')?'tn':'tp';
+    html+=`<tr><td style="font-size:10px;color:var(--mut)">${t[0]}</td>
+      <td style="font-weight:600;font-size:11px">${t[1]}</td>
+      <td><span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${catColors[t[2]]||'#F3F4F6'}">${t[2]}</span></td>
+      <td style="font-size:11px">${t[3]}</td><td style="font-size:10px;color:var(--mut)">${t[4]}</td>
+      <td>${inp(m,'shelter',k+'_sched')}</td><td>${inp(m,'shelter',k+'_actual')}</td>
+      <td><select class="cs" onchange="sv('${m}','shelter','${k}_status',this.value);renderShelter()">${STATUSES.map(o=>`<option${o===st?' selected':''}>${o}</option>`).join('')}</select></td>
+      <td>${inp(m,'shelter',k+'_by')}</td><td>${inp(m,'shelter',k+'_remarks')}</td></tr>`;
   });
-  document.getElementById('shelterPPMBody').innerHTML = html;
-  document.getElementById('ppmDone').textContent = done;
-  document.getElementById('ppmPending').textContent = pending;
-  document.getElementById('ppmOverdue').textContent = overdue;
-  document.getElementById('ppmTotal').textContent = PPM_TASKS.length;
+  document.getElementById('shelterBody').innerHTML=html;
+  document.getElementById('ppmDone').textContent=done;
+  document.getElementById('ppmPend').textContent=pend;
+  document.getElementById('ppmOver').textContent=over;
 }
 
-// ── INIT ─────────────────────────────────────────────────────────
+// ── INIT ──────────────────────────────────────────────────────────
 loadData();
-curMonth = MONTHS[0];
 renderExec();
 </script>
 </body>
